@@ -1,0 +1,464 @@
+import React, { useState } from 'react';
+import { RefreshCw, Layout, Info, ArrowRight, Box, BarChart2 } from 'lucide-react';
+
+const FacilityLayout = () => {
+  const [activeTab, setActiveTab] = useState('existing');
+
+  // ----------------------------------------------------------------------
+  // DATA FOR RELATIONSHIP DIAGRAMS (SECTIONS 5.c & 5.e)
+  // ----------------------------------------------------------------------
+  
+  // Node positions for Rel Charts (Abstract relative positions)
+  const relNodes = {
+    PET: { x: 10, y: 50, label: 'PET Station' },
+    BW:  { x: 25, y: 50, label: 'Bottle Washer' },
+    FS:  { x: 40, y: 50, label: 'Filling Station' },
+    LS:  { x: 55, y: 50, label: 'Labelling' },
+    PH:  { x: 70, y: 50, label: 'Packing Hall' },
+    WH:  { x: 85, y: 50, label: 'Warehouse' },
+    WTP_Existing: { x: 10, y: 20, label: 'WTP' },
+    WTP_Proposed: { x: 40, y: 20, label: 'WTP' }, 
+    LAB: { x: 40, y: 80, label: 'Laboratory' },
+  };
+
+  // Relationships (A/E/I)
+  const relationships = {
+    existing: [
+      { from: 'WTP_Existing', to: 'BW', type: 'A' },
+      { from: 'WTP_Existing', to: 'FS', type: 'A' },
+      { from: 'PET', to: 'BW', type: 'A' },
+      { from: 'BW', to: 'FS', type: 'A' },
+      { from: 'FS', to: 'LS', type: 'A' },
+      { from: 'LS', to: 'PH', type: 'A' },
+      { from: 'PH', to: 'WH', type: 'A' },
+      { from: 'WTP_Existing', to: 'LAB', type: 'E' },
+      { from: 'PET', to: 'FS', type: 'E' },
+      { from: 'FS', to: 'LAB', type: 'E' },
+      { from: 'BW', to: 'LS', type: 'E' },
+      { from: 'WTP_Existing', to: 'PET', type: 'I' },
+      { from: 'PET', to: 'LS', type: 'I' },
+      { from: 'FS', to: 'PH', type: 'I' },
+      { from: 'LS', to: 'WH', type: 'I' },
+    ],
+    proposed: [
+      { from: 'WTP_Proposed', to: 'BW', type: 'A' },
+      { from: 'WTP_Proposed', to: 'FS', type: 'A' },
+      { from: 'WTP_Proposed', to: 'PH', type: 'A' },
+      { from: 'PET', to: 'BW', type: 'A' },
+      { from: 'BW', to: 'FS', type: 'A' },
+      { from: 'FS', to: 'LS', type: 'A' },
+      { from: 'LS', to: 'PH', type: 'A' },
+      { from: 'PH', to: 'WH', type: 'A' },
+      { from: 'WTP_Proposed', to: 'LS', type: 'E' },
+      { from: 'PET', to: 'FS', type: 'E' },
+      { from: 'FS', to: 'LAB', type: 'E' },
+      { from: 'BW', to: 'LS', type: 'E' },
+      { from: 'WTP_Proposed', to: 'PET', type: 'I' },
+      { from: 'WTP_Proposed', to: 'LAB', type: 'I' },
+      { from: 'PET', to: 'LS', type: 'I' },
+      { from: 'FS', to: 'PH', type: 'I' },
+      { from: 'LS', to: 'WH', type: 'I' },
+      { from: 'WTP_Proposed', to: 'WH', type: 'O' },
+    ]
+  };
+
+  const relStyles = {
+    A: { color: '#ef4444', width: 4, dash: '', opacity: 1 },
+    E: { color: '#f97316', width: 2, dash: '', opacity: 0.8 },
+    I: { color: '#22c55e', width: 1, dash: '5,5', opacity: 0.6 },
+    O: { color: '#3b82f6', width: 1, dash: '2,2', opacity: 0.3 },
+  };
+
+  // ----------------------------------------------------------------------
+  // DATA FOR BLOCK DIAGRAM (SECTION 6)
+  // ----------------------------------------------------------------------
+  
+  const blockNodes = [
+    { id: 'WTP', label: 'WTP', sub: 'Water Treatment', x: 15, y: 25, w: 12, h: 15, color: 'bg-blue-100 border-blue-300' },
+    { id: 'PET', label: 'PET', sub: 'Preform Storage', x: 15, y: 55, w: 12, h: 15, color: 'bg-yellow-100 border-yellow-300' },
+    { id: 'BW',  label: 'BW',  sub: 'Bottle Washer',   x: 32, y: 55, w: 12, h: 15, color: 'bg-green-100 border-green-300' },
+    { id: 'FS',  label: 'FS',  sub: 'Filling Station', x: 49, y: 55, w: 12, h: 15, color: 'bg-green-100 border-green-300' },
+    { id: 'LS',  label: 'LS',  sub: 'Labelling',       x: 66, y: 55, w: 12, h: 15, color: 'bg-indigo-100 border-indigo-300' },
+    { id: 'PH',  label: 'PH',  sub: 'Packing Hall',    x: 83, y: 55, w: 12, h: 15, color: 'bg-purple-100 border-purple-300' },
+    { id: 'WH',  label: 'WH',  sub: 'Warehouse',       x: 83, y: 25, w: 12, h: 15, color: 'bg-gray-100 border-gray-300' },
+  ];
+
+  const blockFlows = [
+    { from: 'PET', to: 'BW', val: 220 },
+    { from: 'BW',  to: 'FS', val: 240 },
+    { from: 'FS',  to: 'LS', val: 250 },
+    { from: 'LS',  to: 'PH', val: 260 },
+    { from: 'PH',  to: 'WH', val: 270, direction: 'up' },
+    { from: 'WTP', to: 'FS', val: 'Water', type: 'utility' },
+    { from: 'WTP', to: 'BW', val: 'Water', type: 'utility' },
+  ];
+
+  // ----------------------------------------------------------------------
+  // DATA FOR PROXIMITY GRAPHS (SECTION 5.g)
+  // ----------------------------------------------------------------------
+  // Total Closeness Ratings (Sum of Weights: A=6, E=5, I=4, O=3, U=0)
+  const proximityData = [
+    { dept: 'WTP', existing: 24, proposed: 34 },
+    { dept: 'PET', existing: 22, proposed: 22 },
+    { dept: 'BW',  existing: 26, proposed: 26 },
+    { dept: 'FS',  existing: 35, proposed: 35 },
+    { dept: 'LS',  existing: 28, proposed: 30 },
+    { dept: 'PH',  existing: 22, proposed: 28 },
+    { dept: 'WH',  existing: 13, proposed: 16 },
+    { dept: 'LAB', existing: 10, proposed: 9 },
+  ];
+
+  // ----------------------------------------------------------------------
+  // RENDERING HELPERS
+  // ----------------------------------------------------------------------
+
+  const renderRelLines = () => {
+    const activeRels = relationships[activeTab];
+    return activeRels.map((rel, idx) => {
+      const fromNode = relNodes[rel.from] || relNodes[rel.from === 'WTP' ? (activeTab === 'existing' ? 'WTP_Existing' : 'WTP_Proposed') : rel.from];
+      const toNode = relNodes[rel.to];
+      if (!fromNode || !toNode) return null;
+
+      const style = relStyles[rel.type] || relStyles.O;
+      return (
+        <line
+          key={idx}
+          x1={`${fromNode.x}%`}
+          y1={`${fromNode.y}%`}
+          x2={`${toNode.x}%`}
+          y2={`${toNode.y}%`}
+          stroke={style.color}
+          strokeWidth={style.width}
+          strokeDasharray={style.dash}
+          opacity={style.opacity}
+        />
+      );
+    });
+  };
+
+  const renderRelNodes = () => {
+    const currentNodes = Object.entries(relNodes).filter(([key]) => {
+      if (activeTab === 'existing' && key === 'WTP_Proposed') return false;
+      if (activeTab === 'proposed' && key === 'WTP_Existing') return false;
+      return true;
+    });
+
+    return currentNodes.map(([key, node]) => (
+      <div
+        key={key}
+        className="absolute transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center"
+        style={{ left: `${node.x}%`, top: `${node.y}%` }}
+      >
+        <div className={`w-12 h-12 rounded-full border-2 bg-white flex items-center justify-center shadow-md z-10 
+          ${key.includes('WTP') ? 'border-blue-500' : 'border-gray-600'}`}>
+          <span className="font-bold text-xs text-gray-800">{key.replace('_Existing', '').replace('_Proposed', '')}</span>
+        </div>
+        <span className="mt-1 text-[10px] font-medium text-gray-500 whitespace-nowrap bg-white/80 px-1 rounded">{node.label}</span>
+      </div>
+    ));
+  };
+
+  const renderBlockDiagram = () => {
+    return (
+      <div className="absolute inset-0 w-full h-full p-4">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none">
+           <defs>
+            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#4b5563" />
+            </marker>
+            <marker id="arrowhead-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6" />
+            </marker>
+          </defs>
+          {blockFlows.map((flow, idx) => {
+            const f = blockNodes.find(n => n.id === flow.from);
+            const t = blockNodes.find(n => n.id === flow.to);
+            if (!f || !t) return null;
+
+            let x1 = f.x + (f.w / 2);
+            let y1 = f.y + (f.h / 2);
+            let x2 = t.x + (t.w / 2);
+            let y2 = t.y + (t.h / 2);
+
+            if (flow.direction === 'up') {
+                x1 = f.x + (f.w / 2);
+                y1 = f.y; 
+                x2 = t.x + (t.w / 2);
+                y2 = t.y + t.h; 
+            } else if (f.y === t.y) {
+               x1 = f.x + f.w; 
+               y1 = f.y + (f.h/2);
+               x2 = t.x; 
+               y2 = t.y + (t.h/2);
+            } else {
+               x1 = f.x + (f.w/2);
+               y1 = f.y + f.h;
+               x2 = t.x + (t.w/2);
+               y2 = t.y;
+            }
+
+            const isUtility = flow.type === 'utility';
+            const color = isUtility ? '#3b82f6' : '#4b5563';
+            const width = isUtility ? 2 : Math.max(2, (flow.val / 50));
+
+            return (
+              <g key={idx}>
+                <line 
+                  x1={`${x1}%`} y1={`${y1}%`} 
+                  x2={`${x2}%`} y2={`${y2}%`} 
+                  stroke={color} 
+                  strokeWidth={width}
+                  markerEnd={`url(#${isUtility ? 'arrowhead-blue' : 'arrowhead'})`}
+                />
+                {!isUtility && (
+                  <rect x={`${(x1+x2)/2 - 2}%`} y={`${(y1+y2)/2 - 2}%`} width="4%" height="4%" fill="white" opacity="0.8"/>
+                )}
+                <text 
+                  x={`${(x1+x2)/2}%`} 
+                  y={`${(y1+y2)/2}%`} 
+                  textAnchor="middle" 
+                  dy={isUtility ? -5 : 4}
+                  className="text-[10px] font-bold fill-gray-700"
+                >
+                  {flow.val}
+                </text>
+              </g>
+            );
+          })}
+          
+          <line 
+            x1="95%" y1="32.5%" 
+            x2="98%" y2="32.5%" 
+            stroke="#4b5563" 
+            strokeWidth="2"
+            markerEnd="url(#arrowhead)"
+          />
+        </svg>
+
+        {blockNodes.map(node => (
+          <div
+            key={node.id}
+            className={`absolute flex flex-col items-center justify-center border-2 rounded-lg shadow-sm ${node.color}`}
+            style={{
+              left: `${node.x}%`,
+              top: `${node.y}%`,
+              width: `${node.w}%`,
+              height: `${node.h}%`,
+            }}
+          >
+            <span className="font-bold text-gray-800">{node.id}</span>
+            <span className="text-[9px] text-center leading-tight text-gray-600 px-1">{node.sub}</span>
+          </div>
+        ))}
+        
+         <div className="absolute left-[5%] top-[60%] text-xs font-bold text-gray-400">IN (Raw Material)</div>
+         <div className="absolute right-[1%] top-[35%] text-xs font-bold text-gray-400 text-right">OUT (Dispatch)</div>
+      </div>
+    );
+  };
+
+  const renderProximityChart = () => {
+    // Chart dimensions
+    const width = 100;
+    const height = 100;
+    const padding = 10;
+    const chartHeight = height - padding * 2;
+    const chartWidth = width - padding * 2;
+    const maxVal = 40; // Max TCR score roughly
+
+    return (
+      <div className="absolute inset-0 w-full h-full p-6 flex flex-col">
+        <div className="flex justify-between items-center mb-4">
+            <h3 className="font-bold text-gray-700">Total Closeness Rating (TCR) Comparison</h3>
+            <div className="flex gap-4 text-xs">
+                <div className="flex items-center gap-1"><div className="w-3 h-3 bg-blue-500 rounded-full"></div> Existing</div>
+                <div className="flex items-center gap-1"><div className="w-3 h-3 bg-green-500 rounded-full"></div> Proposed</div>
+            </div>
+        </div>
+        
+        <div className="relative flex-grow border-l border-b border-gray-300">
+           {/* Grid Lines */}
+           {[0, 10, 20, 30, 40].map(val => (
+               <div key={val} className="absolute w-full border-t border-gray-100" style={{ bottom: `${(val/maxVal)*100}%` }}>
+                   <span className="absolute -left-6 -translate-y-1/2 text-[10px] text-gray-400">{val}</span>
+               </div>
+           ))}
+
+           {/* Data Points and Lines */}
+           <svg className="absolute inset-0 w-full h-full overflow-visible">
+              {/* Existing Line */}
+              <polyline 
+                 fill="none" 
+                 stroke="#3b82f6" 
+                 strokeWidth="2" 
+                 points={proximityData.map((d, i) => {
+                     const x = (i / (proximityData.length - 1)) * 100;
+                     const y = 100 - (d.existing / maxVal) * 100;
+                     return `${x}%,${y}%`;
+                 }).join(' ')}
+              />
+              {/* Proposed Line */}
+              <polyline 
+                 fill="none" 
+                 stroke="#22c55e" 
+                 strokeWidth="2" 
+                 points={proximityData.map((d, i) => {
+                     const x = (i / (proximityData.length - 1)) * 100;
+                     const y = 100 - (d.proposed / maxVal) * 100;
+                     return `${x}%,${y}%`;
+                 }).join(' ')}
+              />
+
+              {/* Dots */}
+              {proximityData.map((d, i) => {
+                 const x = (i / (proximityData.length - 1)) * 100;
+                 const yEx = 100 - (d.existing / maxVal) * 100;
+                 const yProp = 100 - (d.proposed / maxVal) * 100;
+                 return (
+                     <g key={i}>
+                         <circle cx={`${x}%`} cy={`${yEx}%`} r="4" fill="white" stroke="#3b82f6" strokeWidth="2" />
+                         <circle cx={`${x}%`} cy={`${yProp}%`} r="4" fill="white" stroke="#22c55e" strokeWidth="2" />
+                     </g>
+                 )
+              })}
+           </svg>
+
+           {/* X-Axis Labels */}
+           <div className="absolute w-full bottom-0 translate-y-full flex justify-between pt-2">
+               {proximityData.map((d, i) => (
+                   <div key={i} className="text-xs text-gray-600 font-medium text-center" style={{ width: '12%' }}>
+                       {d.dept}
+                   </div>
+               ))}
+           </div>
+        </div>
+        <div className="mt-8 text-xs text-gray-500 bg-gray-50 p-3 rounded">
+            <strong>Interpretation:</strong> The graph shows a significant increase in the Total Closeness Rating for 
+            <span className="font-bold text-green-600"> WTP </span> and <span className="font-bold text-green-600"> PH </span> 
+            in the proposed layout. This confirms that these critical support units have been successfully integrated into the core workflow, reducing travel distance and improving operational efficiency.
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-gray-50 font-sans p-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-800 mb-2">Facility Layout Analysis</h1>
+        <p className="text-gray-600 text-sm">
+          Visualization for Line Layouts, Block Diagram, and Proximity Graphs.
+        </p>
+      </div>
+
+      <div className="flex space-x-2 mb-4 overflow-x-auto pb-2">
+        <button
+          onClick={() => setActiveTab('existing')}
+          className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 flex items-center gap-2 whitespace-nowrap
+            ${activeTab === 'existing' 
+              ? 'bg-blue-600 text-white shadow-md' 
+              : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
+        >
+          <Layout size={18} />
+          5.c Existing (REL)
+        </button>
+        <button
+          onClick={() => setActiveTab('proposed')}
+          className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 flex items-center gap-2 whitespace-nowrap
+            ${activeTab === 'proposed' 
+              ? 'bg-green-600 text-white shadow-md' 
+              : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
+        >
+          <RefreshCw size={18} />
+          5.e Proposed (REL)
+        </button>
+        <button
+          onClick={() => setActiveTab('block')}
+          className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 flex items-center gap-2 whitespace-nowrap
+            ${activeTab === 'block' 
+              ? 'bg-purple-600 text-white shadow-md' 
+              : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
+        >
+          <Box size={18} />
+          6. Block Diagram
+        </button>
+        <button
+          onClick={() => setActiveTab('proximity')}
+          className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 flex items-center gap-2 whitespace-nowrap
+            ${activeTab === 'proximity' 
+              ? 'bg-indigo-600 text-white shadow-md' 
+              : 'bg-white text-gray-600 hover:bg-gray-100 border'}`}
+        >
+          <BarChart2 size={18} />
+          5.g Proximity Graphs
+        </button>
+      </div>
+
+      <div className="flex-grow bg-white rounded-xl shadow-lg border border-gray-200 relative overflow-hidden p-4 min-h-[400px]">
+        
+        {activeTab === 'block' && renderBlockDiagram()}
+        {activeTab === 'proximity' && renderProximityChart()}
+        
+        {(activeTab === 'existing' || activeTab === 'proposed') && (
+          <>
+            <svg className="absolute inset-0 w-full h-full pointer-events-none">
+              {renderRelLines()}
+            </svg>
+            <div className="absolute inset-0 w-full h-full">
+              {renderRelNodes()}
+            </div>
+             <div className="absolute bottom-4 left-4 bg-white/95 p-3 rounded-lg border border-gray-200 shadow-sm text-xs">
+                <h3 className="font-bold text-gray-700 mb-2">Relationship Legend</h3>
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-1 bg-red-500"></div>
+                    <span>A: Absolutely Necessary (Weight 6)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-0.5 bg-orange-500"></div>
+                    <span>E: Especially Important (Weight 5)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 border-t border-dashed border-green-500"></div>
+                    <span>I: Important (Weight 4)</span>
+                  </div>
+                </div>
+              </div>
+          </>
+        )}
+        
+        {activeTab === 'block' && (
+           <div className="absolute bottom-4 left-4 bg-white/95 p-3 rounded-lg border border-gray-200 shadow-sm text-xs">
+            <h3 className="font-bold text-gray-700 mb-2">Flow Legend</h3>
+             <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-1 bg-gray-600"></div>
+                <span>Material Flow (Thickness = Load)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-1 bg-blue-500"></div>
+                <span>Utility (Water)</span>
+              </div>
+             </div>
+           </div>
+        )}
+      </div>
+
+      <div className="mt-4 p-4 bg-white rounded-lg border border-gray-200 text-sm">
+        <h3 className="font-bold text-gray-800 mb-2">How to use for Report:</h3>
+        <ol className="list-decimal list-inside text-gray-600 space-y-1">
+          {activeTab === 'block' ? (
+             <li>Select the <strong>6. Block Diagram</strong> tab.</li>
+          ) : activeTab === 'proximity' ? (
+             <li>Select the <strong>5.g Proximity Graphs</strong> tab.</li>
+          ) : (
+             <li>Select the <strong>{activeTab === 'existing' ? '5.c Existing' : '5.e Proposed'}</strong> tab.</li>
+          )}
+          <li>Take a screenshot of the diagram area.</li>
+          <li>Label it appropriately in your Word document.</li>
+        </ol>
+      </div>
+    </div>
+  );
+};
+
+export default FacilityLayout;
